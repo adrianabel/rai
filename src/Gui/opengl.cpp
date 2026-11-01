@@ -793,8 +793,9 @@ void OpenGL::Key(int key, int mods, bool _keyIsDown) {
   bool cont=true;
   for(uint i=0; i<keyCalls.N; i++) cont=cont && keyCalls(i)->keyCallback(*this, key, mods, _keyIsDown);
 
-  if(key==263 && keyIsDown){ scrollCounter++; pressedkey=0; postRedrawEvent(true); }
-  if(key==262 && keyIsDown){ scrollCounter--; pressedkey=0; postRedrawEvent(true); }
+  //LEFT/RIGHT browse slices; also keypad 4/6, which is what arrow keys arrive as through some VNC clients (e.g. noVNC)
+  if((key==263 || key==324) && keyIsDown){ scrollCounter++; pressedkey=0; postRedrawEvent(true); }
+  if((key==262 || key==326) && keyIsDown){ scrollCounter--; pressedkey=0; postRedrawEvent(true); }
 
   if(keyIsDown && !modifiers && pressedkey && pressedkey!='%') isWaiting.set()=0; //Status(0);
 }
