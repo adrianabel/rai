@@ -727,7 +727,8 @@ bool OpenGL::modifiersCtrl() { return _CTRL(modifiers); }
 
 arr OpenGL::get3dMousePos(arr& normal) {
   double d = 0;
-  if(mouseposy>=1 && mouseposy<=captureDepth.d0-2 && mouseposx>=1 && mouseposx<=captureDepth.d1-2)
+  //int: d0, d1 are unsigned, and 0-2 wraps around while nothing has been captured yet
+  if(mouseposy>=1 && mouseposy<=int(captureDepth.d0)-2 && mouseposx>=1 && mouseposx<=int(captureDepth.d1)-2)
     d = captureDepth(mouseposy, mouseposx);
   arr x;
   if(d<.01 || d==1.) {
