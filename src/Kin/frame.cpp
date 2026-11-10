@@ -968,6 +968,10 @@ void rai::Frame::setAutoLimits() {
         maxsize += 2.*from->radius();
       } else if(from->type()==rai::ST_cylinder || from->type()==rai::ST_ssCylinder) {
         maxsize += from->size(0)+2.*from->size(1);
+      } else if(from->type()==rai::ST_ssCvx || from->type()==rai::ST_mesh) {
+        //size is only the radius (ssCvx) or empty (mesh): the extent comes from the points, as far from the origin as they reach
+        const arr& core = from->sscCore().N ? from->sscCore() : from->mesh().V;
+        if(core.N) maxsize += 2.*(absMax(core) + rai::MAX(from->coll_cvxRadius, 0.)); //coll_cvxRadius is -1 until set
       } else {
         maxsize += absMax(from->size);
       }
