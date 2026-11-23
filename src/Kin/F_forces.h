@@ -130,6 +130,12 @@ struct F_fex_ForceIsComplementary : Feature {
   uint dim_phi(const FrameL& F);
 };
 
+//FXT_forceTorqueZ: the torsional moment within its friction bound, |torque| <= torsion*force, as two inequalities (in Newton)
+struct F_fex_TorsionInCone : Feature {
+  void phi2(arr& y, arr& J, const FrameL& F);
+  uint dim_phi(const FrameL& F) { return 2; }
+};
+
 struct F_fex_ForceIsPositive : Feature {
   void phi2(arr& y, arr& J, const FrameL& F);
   uint dim_phi(const FrameL& F) { return 1; }

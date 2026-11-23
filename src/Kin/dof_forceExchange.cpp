@@ -27,6 +27,7 @@ rai::ForceExchangeDof::ForceExchangeDof(Frame* fpoa, rai::Frame& a, rai::Frame& 
     if(copy->mimic) NIY;
 
     scale=copy->scale;
+    torsion=copy->torsion;
     type = copy->type;
     // force_to_torque = copy->force_to_torque;
     poa = copy->poa;
@@ -35,6 +36,9 @@ rai::ForceExchangeDof::ForceExchangeDof(Frame* fpoa, rai::Frame& a, rai::Frame& 
   }
   if(type==FXT_forceZ) {
     limits = {.01, 10.};
+  }
+  if(type==FXT_forceTorqueZ) {
+    limits = {.01, -10., 10., 10.}; //lo (force, torque), up (force, torque)
   }
 }
 
@@ -52,7 +56,7 @@ void rai::ForceExchangeDof::setZero() {
   if(type==FXT_poa || type==FXT_poaOnly) {
 //    poa = .5*a.getPosition() + .5*b.getPosition();
     poa = b.getPosition();
-  } else if(type==FXT_forceZ) {
+  } else if(type==FXT_forceZ || type==FXT_forceTorqueZ) {
     force.resize(1).setZero();
     torque.resize(1).setZero();
   } else {
@@ -63,6 +67,7 @@ void rai::ForceExchangeDof::setZero() {
 
 uint rai::ForceExchangeDof::getDimFromType() {
   if(type==FXT_forceZ) return 1;
+  else if(type==FXT_forceTorqueZ) return 2;
   else if(type==FXT_force) return 3;
   else if(type==FXT_poaOnly) return 3;
   else return 6;
@@ -89,6 +94,10 @@ void rai::ForceExchangeDof::setDofs(const arr& q, uint n) {
     poa = frame->getPosition();
     force.resize(1) = q(n);
     torque.resize(1).setZero();
+  } else if(type==FXT_forceTorqueZ) {
+    poa = frame->getPosition();
+    force.resize(1) = q(n);
+    torque.resize(1) = torsion*q(n+1);
   } else NIY;
   if(scale!=1.) {
     force *= scale;
@@ -113,6 +122,8 @@ arr rai::ForceExchangeDof::calcDofsFromConfig() const {
     q = force/scale;
   } else if(type==FXT_forceZ) {
     q.resize(1).first() = force.scalar()/scale;
+  } else if(type==FXT_forceTorqueZ) {
+    q = {force.scalar()/scale, (torsion>0. ? torque.scalar()/(scale*torsion) : 0.)};
   } else NIY;
   return q;
 }
@@ -132,7 +143,7 @@ void rai::ForceExchangeDof::kinPOA(arr& y, arr& J) const {
   } else if(type==FXT_poaOnly) {
     y = poa;
     if(!!J && active) for(uint i=0; i<3; i++) J.elem(i, qIndex+0+i) = 1.;
-  } else if(type==FXT_wrench || type==FXT_force || type==FXT_forceZ) {
+  } else if(type==FXT_wrench || type==FXT_force || type==FXT_forceZ || type==FXT_forceTorqueZ) {
     frame->C.kinematicsPos(y, J, frame);
   } else NIY;
 }
@@ -148,7 +159,7 @@ void rai::ForceExchangeDof::kinForce(arr& y, arr& J) const {
   } else if(type==FXT_wrench || type==FXT_force) {
     y = force;
     if(!!J && active) for(uint i=0; i<3; i++) J.elem(i, qIndex+0+i) = scale;
-  } else if(type==FXT_forceZ) {
+  } else if(type==FXT_forceZ || type==FXT_forceTorqueZ) {
     arr z, Jz;
     frame->C.kinematicsVec(z, Jz, frame, Vector_z);
     y = force.scalar() * z;
@@ -172,6 +183,15 @@ void rai::ForceExchangeDof::kinTorque(arr& y, arr& J) const {
   //     for(uint i=0; i<3; i++) J.elem(i, qIndex) += (force_to_torque*scale) * z.elem(i);
   //     J += (force_to_torque*force.scalar()) * Jz;
   //   }
+  } else if(type==FXT_forceTorqueZ) {
+    //torsional moment about the POA frame's z (the force direction): the contact patch's resistance to twist
+    arr z, Jz;
+    frame->C.kinematicsVec(z, Jz, frame, Vector_z);
+    y = torque.scalar() * z;
+    if(!!J && active) {
+      for(uint i=0; i<3; i++) J.elem(i, qIndex+1) += scale * torsion * z.elem(i);
+      J += torque.scalar()*Jz;
+    }
   } else if(type==FXT_wrench) {
     y = torque;
     if(!!J) for(uint i=0; i<3; i++) J.elem(i, qIndex+3+i) = scale;
