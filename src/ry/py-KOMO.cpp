@@ -106,8 +106,7 @@ void init_KOMO(pybind11::module& m) {
        pybind11::arg("frictionCone_mu"),
        pybind11::arg("init_poa"),
        pybind11::arg("init_force"),
-       pybind11::arg("obj_com_frame")=str{},
-       pybind11::arg("torsion")=0.)
+       pybind11::arg("obj_com_frame")=str{})
   .def("addContactForceDirect", &KOMO::addContactForceDirect, "",
        pybind11::arg("times"),
        pybind11::arg("obj"),

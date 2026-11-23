@@ -777,7 +777,7 @@ rai::Frame* KOMO::addContact_WithPoaFrame(const arr& times, str obj, str from, d
   return f_poa;
 }
 
-rai::Frame* KOMO::addContactForceFrame(const arr& times, str obj, str from, double frictionCone_mu, arr init_poa, arr init_force, str obj_com_frame, double torsion){
+rai::Frame* KOMO::addContactForceFrame(const arr& times, str obj, str from, double frictionCone_mu, arr init_poa, arr init_force, str obj_com_frame){
   rai::Frame *f_obj = _getFrame(obj);
   rai::Frame *f_from = _getFrame(from);
   CHECK(f_obj != f_from, "");
@@ -822,12 +822,12 @@ rai::Frame* KOMO::addContactForceFrame(const arr& times, str obj, str from, doub
   // arr poa = origin.pos.getArr(); //.5*(finger->getPosition() + obj->getPosition());
   // arr force = origin.rot.getZ().getArr(); //obj->getPosition() - finger->getPosition());
   // force *= init_objMass*9.81;
-  //torsion>0: a second dof, the moment about the POA frame's z, bounded by torsion*force -- a patch contact's resistance to
-  //twist (MuJoCo's condim 4 torsional friction), which a single point force can't provide
-  rai::ForceExchangeType type = (torsion>0. ? rai::FXT_forceTorqueZ : rai::FXT_forceZ);
-  str onto = (obj_com_frame.N ? obj_com_frame : obj);
-  addForceExchangeDofs(times, f_poa, onto, from, type, init_poa, init_force, 4.*length(init_force), torsion);
-  if(torsion>0.) addObjective(times, make_shared<F_fex_TorsionInCone>(), {onto, from}, OT_ineq, {1e0});
+  if(obj_com_frame.N){
+    addForceExchangeDofs(times, f_poa, obj_com_frame, from, rai::FXT_forceZ, init_poa, init_force, 4.*length(init_force));
+    // addObjective(times, make_shared<F_fex_Force>(), {obj_com_frame, from}, OT_sos, {1e-2});
+  }else{
+    addForceExchangeDofs(times, f_poa, obj, from, rai::FXT_forceZ, init_poa, init_force, 4.*length(init_force));
+  }
 
   //constraints to make poa frames and force exchange consistent
   // addObjective(times, make_shared<F_fex_POAAtFrame>(), {obj, from, poa_name}, OT_eq, {1e1});
@@ -1893,7 +1893,7 @@ void KOMO::initFrameDof(rai::Frame* f, rai::Frame* q0Frame){
   // if(!boundCheck(f->joint->q0, f->joint->limits)) LOG(-1) <<"creation config is out of autoLimits!";
 }
 
-void KOMO::addForceExchangeDofs(const arr& times, Frame* fpoa, const char* onto, const char* from, rai::ForceExchangeType type, const arr& initPoa, const arr& initForce, double scale, double torsion){
+void KOMO::addForceExchangeDofs(const arr& times, Frame* fpoa, const char* onto, const char* from, rai::ForceExchangeType type, const arr& initPoa, const arr& initForce, double scale){
   //skip doing it in world at all...
   uint ontoId = _getFrame(onto)->ID;
   uint fromId = _getFrame(from)->ID;
@@ -1905,7 +1905,6 @@ void KOMO::addForceExchangeDofs(const arr& times, Frame* fpoa, const char* onto,
     rai::Frame *b = timeSlices(k_order+s, fromId);
     rai::ForceExchangeDof* ex = new ForceExchangeDof(p, *a, *b, type);
     ex->scale = scale;
-    ex->torsion = torsion;
     if(initPoa.N) ex->poa = initPoa;
     if(initForce.N) ex->force = initForce;
     ex->q0 = ex->calcDofsFromConfig();

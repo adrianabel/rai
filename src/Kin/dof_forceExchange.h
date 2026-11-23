@@ -17,14 +17,13 @@ struct PairCollision_CvxCvx;
 
 //===========================================================================
 
-enum ForceExchangeType : int { FXT_none=-1, FXT_poa=0, FXT_wrench=1, FXT_force, FXT_forceZ, FXT_poaOnly, FXT_forceTorqueZ };
+enum ForceExchangeType : int { FXT_none=-1, FXT_poa=0, FXT_wrench=1, FXT_force, FXT_forceZ, FXT_poaOnly };
 
 ///Description of a ForceExchange
 struct ForceExchangeDof : Dof, NonCopyable {
   Frame& a, &b;
   ForceExchangeType type;
   double scale=1.;
-  double torsion=0.; //FXT_forceTorqueZ: torsional friction length [m], |torque| <= torsion*force (the torque dof is scaled by scale*torsion)
   // double force_to_torque = 0.;
  private:
   PairCollision_CvxCvx* __coll=0;

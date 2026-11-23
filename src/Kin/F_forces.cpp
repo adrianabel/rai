@@ -582,21 +582,6 @@ void F_fex_ForceIsComplementary::phi2(arr& y, arr& J, const FrameL& F) {
 
 uint F_fex_ForceIsComplementary::dim_phi(const FrameL& F) { return 6; }
 
-void F_fex_TorsionInCone::phi2(arr& y, arr& J, const FrameL& F) {
-  CHECK_EQ(order, 0, "");
-  rai::ForceExchangeDof* ex = getContact(F.elem(0), F.elem(1));
-  CHECK_EQ(ex->type, rai::FXT_forceTorqueZ, "needs a force-and-torsion contact");
-  CHECK_GE(ex->torsion, 1e-10, "");
-  F.elem(0)->C.kinematicsZero(y, J, 2);
-  double f = ex->force.scalar(), t = ex->torque.scalar()/ex->torsion;
-  y(0) = t - f;
-  y(1) = -t - f;
-  if(!!J && ex->active) {
-    J.elem(0, ex->qIndex) = -ex->scale;  J.elem(0, ex->qIndex+1) = ex->scale;
-    J.elem(1, ex->qIndex) = -ex->scale;  J.elem(1, ex->qIndex+1) = -ex->scale;
-  }
-}
-
 void F_fex_ForceIsPositive::phi2(arr& y, arr& J, const FrameL& F) {
   rai::ForceExchangeDof* ex = getContact(F.elem(0), F.elem(1), false);
   if(!ex) { F.elem(0)->C.kinematicsZero(y, J, dim_phi(F)); return; }
